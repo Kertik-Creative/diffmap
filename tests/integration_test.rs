@@ -77,7 +77,9 @@ fn setup_realistic_repo() -> PathBuf {
 
     let mut lock = String::new();
     for i in 0..400 {
-        lock.push_str(&format!("[[package]]\nname = \"dep-{i}\"\nversion = \"1.0.0\"\n"));
+        lock.push_str(&format!(
+            "[[package]]\nname = \"dep-{i}\"\nversion = \"1.0.0\"\n"
+        ));
     }
     fs::write(dir.join("Cargo.lock"), lock).unwrap();
 
@@ -118,7 +120,9 @@ fn setup_realistic_repo() -> PathBuf {
 
     let mut lock2 = String::new();
     for i in 0..400 {
-        lock2.push_str(&format!("[[package]]\nname = \"dep-{i}\"\nversion = \"1.1.0\"\n"));
+        lock2.push_str(&format!(
+            "[[package]]\nname = \"dep-{i}\"\nversion = \"1.1.0\"\n"
+        ));
     }
     fs::write(dir.join("Cargo.lock"), lock2).unwrap();
 
@@ -138,13 +142,20 @@ fn end_to_end_cli_html_and_mcp() {
         .args(["HEAD~1..HEAD", "--compact"])
         .output()
         .unwrap();
-    assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let compact = String::from_utf8(out.stdout).unwrap();
     assert!(compact.contains("PUBLIC_API_CHANGE"), "got:\n{compact}");
     assert!(compact.contains("SECURITY_SENSITIVE"), "got:\n{compact}");
     assert!(compact.contains("DELETED_TEST"), "got:\n{compact}");
     assert!(compact.contains("UNTESTED_CHANGE"), "got:\n{compact}");
-    assert!(compact.contains("[NOISE] 1 collapsed: Cargo.lock"), "got:\n{compact}");
+    assert!(
+        compact.contains("[NOISE] 1 collapsed: Cargo.lock"),
+        "got:\n{compact}"
+    );
     assert!(compact.contains("middleware.rs"), "got:\n{compact}");
     assert!(compact.contains("saved)"), "got:\n{compact}");
 
@@ -160,7 +171,10 @@ fn end_to_end_cli_html_and_mcp() {
         .next()
         .unwrap();
     let pct: f64 = pct_str.parse().unwrap();
-    assert!(pct >= 70.0, "expected >= 70% token savings, got {pct}%:\n{compact}");
+    assert!(
+        pct >= 70.0,
+        "expected >= 70% token savings, got {pct}%:\n{compact}"
+    );
 
     // 2. Tight budget
     let out = Command::new(diffmap_bin())
@@ -202,7 +216,11 @@ fn end_to_end_cli_html_and_mcp() {
         .args(["HEAD~1..HEAD", "--html", report_path.to_str().unwrap()])
         .output()
         .unwrap();
-    assert!(out.status.success(), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let html = fs::read_to_string(&report_path).unwrap();
     assert!(html.contains("<!DOCTYPE html>"));
     assert!(!html.contains("</script><img"));
@@ -263,7 +281,9 @@ fn empty_diff_exits_zero_with_message() {
         .output()
         .unwrap();
     assert!(out.status.success());
-    assert!(String::from_utf8(out.stdout).unwrap().contains("No changes found."));
+    assert!(String::from_utf8(out.stdout)
+        .unwrap()
+        .contains("No changes found."));
 
     let _ = fs::remove_dir_all(&dir);
 }

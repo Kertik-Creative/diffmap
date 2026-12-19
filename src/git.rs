@@ -65,7 +65,11 @@ pub fn load_raw_diff(
                         }
                     }
                 }
-                Ok((String::new(), "working-tree".to_string(), Some("HEAD".to_string())))
+                Ok((
+                    String::new(),
+                    "working-tree".to_string(),
+                    Some("HEAD".to_string()),
+                ))
             } else {
                 let raw = git_diff_cmd(repo_root, &["diff", "--no-color"])?;
                 Ok((raw, "working-tree".to_string(), None))
@@ -175,7 +179,11 @@ fn parse_diff_git_paths(line: &str) -> (String, String) {
     let rest = line.strip_prefix("diff --git ").unwrap_or(line);
     // Handle standard `a/<old> b/<new>` (including quoted paths rarely needed).
     if let Some((a, b)) = rest.split_once(" b/") {
-        let old = a.strip_prefix("a/").unwrap_or(a).trim_matches('"').to_string();
+        let old = a
+            .strip_prefix("a/")
+            .unwrap_or(a)
+            .trim_matches('"')
+            .to_string();
         let new = b.trim_matches('"').to_string();
         (old, new)
     } else {

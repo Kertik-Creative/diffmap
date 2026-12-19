@@ -57,8 +57,8 @@ fn is_skippable_scan_file(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     let skip_ext = [
         ".lock", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".pdf", ".zip", ".tar",
-        ".gz", ".wasm", ".bin", ".exe", ".dylib", ".so", ".a", ".o", ".min.js", ".min.css", ".snap",
-        ".map",
+        ".gz", ".wasm", ".bin", ".exe", ".dylib", ".so", ".a", ".o", ".min.js", ".min.css",
+        ".snap", ".map",
     ];
     if skip_ext.iter().any(|e| lower.ends_with(e)) {
         return true;
@@ -70,7 +70,13 @@ fn is_skippable_scan_file(path: &str) -> bool {
         .to_ascii_lowercase();
     matches!(
         fname.as_str(),
-        "cargo.lock" | "package-lock.json" | "pnpm-lock.yaml" | "yarn.lock" | "poetry.lock" | "uv.lock" | "go.sum"
+        "cargo.lock"
+            | "package-lock.json"
+            | "pnpm-lock.yaml"
+            | "yarn.lock"
+            | "poetry.lock"
+            | "uv.lock"
+            | "go.sum"
     )
 }
 
@@ -247,8 +253,16 @@ mod tests {
         )
         .unwrap();
 
-        Command::new("git").current_dir(&dir).args(["init"]).output().unwrap();
-        Command::new("git").current_dir(&dir).args(["add", "."]).output().unwrap();
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["init"])
+            .output()
+            .unwrap();
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["add", "."])
+            .output()
+            .unwrap();
 
         let diff = r#"diff --git a/src/token.rs b/src/token.rs
 --- a/src/token.rs

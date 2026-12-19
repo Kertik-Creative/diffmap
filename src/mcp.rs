@@ -48,7 +48,11 @@ fn tools_schema() -> Value {
 fn source_from_args(args: &Value) -> DiffSource {
     if args.get("staged").and_then(Value::as_bool).unwrap_or(false) {
         DiffSource::Staged
-    } else if let Some(r) = args.get("range").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+    } else if let Some(r) = args
+        .get("range")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
         DiffSource::Range(r.to_string())
     } else {
         DiffSource::WorkingTree
@@ -150,7 +154,11 @@ fn handle_request(req: &Value, default_repo: &Option<PathBuf>) -> Option<Value> 
                 _ => Some(jsonrpc_err(id, -32601, format!("unknown tool: {name}"))),
             }
         }
-        _ => Some(jsonrpc_err(id, -32601, format!("method not found: {method}"))),
+        _ => Some(jsonrpc_err(
+            id,
+            -32601,
+            format!("method not found: {method}"),
+        )),
     }
 }
 

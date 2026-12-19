@@ -8,7 +8,11 @@ fn format_file_block(file: &DiffFile) -> String {
         FileStatus::Added => " [NEW]",
         FileStatus::Deleted => " [DEL]",
         FileStatus::Renamed { from } => {
-            let _ = write!(out, "[{}] {from} -> {} [REN] (+{} -{})", file.layer, file.path, file.additions, file.deletions);
+            let _ = write!(
+                out,
+                "[{}] {from} -> {} [REN] (+{} -{})",
+                file.layer, file.path, file.additions, file.deletions
+            );
             ""
         }
         FileStatus::Binary => " [BIN]",
@@ -110,7 +114,11 @@ pub fn render_compact(analysis: &DiffAnalysis, budget: usize) -> String {
     // 2. Separate noise files vs real files, sorted by priority.
     let mut active_files: Vec<&DiffFile> = analysis.files.iter().filter(|f| !f.is_noise).collect();
     let noise_files: Vec<&DiffFile> = analysis.files.iter().filter(|f| f.is_noise).collect();
-    active_files.sort_by(|a, b| file_priority(b).cmp(&file_priority(a)).then_with(|| a.path.cmp(&b.path)));
+    active_files.sort_by(|a, b| {
+        file_priority(b)
+            .cmp(&file_priority(a))
+            .then_with(|| a.path.cmp(&b.path))
+    });
 
     let mut noise_line = String::new();
     if !noise_files.is_empty() {
@@ -144,10 +152,8 @@ pub fn render_compact(analysis: &DiffAnalysis, budget: usize) -> String {
     );
 
     // Reserve tokens for header (~30), risks, noise line, and footer tip.
-    let reserved = 35
-        + estimate_tokens(&risks_section)
-        + estimate_tokens(&noise_line)
-        + estimate_tokens(&tip);
+    let reserved =
+        35 + estimate_tokens(&risks_section) + estimate_tokens(&noise_line) + estimate_tokens(&tip);
 
     let mut body = String::new();
     let mut used = reserved;
@@ -255,7 +261,11 @@ pub fn render_callers(analysis: &DiffAnalysis, query: &str) -> String {
                 let _ = writeln!(out, "  (no external callers found)");
             } else {
                 for c in &file.callers {
-                    let _ = writeln!(out, "  {}:{}  (matched `{}`)", c.caller_file, c.line, c.matched);
+                    let _ = writeln!(
+                        out,
+                        "  {}:{}  (matched `{}`)",
+                        c.caller_file, c.line, c.matched
+                    );
                 }
             }
         }

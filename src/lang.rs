@@ -180,7 +180,12 @@ fn collect_ts_js(node: Node, source: &str, exported: bool, out: &mut Vec<Extract
             if child.kind() == "variable_declarator" {
                 let is_fn = child
                     .child_by_field_name("value")
-                    .map(|v| matches!(v.kind(), "arrow_function" | "function_expression" | "function"))
+                    .map(|v| {
+                        matches!(
+                            v.kind(),
+                            "arrow_function" | "function_expression" | "function"
+                        )
+                    })
                     .unwrap_or(false);
                 if is_fn {
                     if let Some(name) = child_text(child, "name", source) {
@@ -253,7 +258,10 @@ fn collect_python(node: Node, source: &str, in_class: bool, out: &mut Vec<Extrac
 }
 
 fn go_is_public(name: &str) -> bool {
-    name.chars().next().map(|c| c.is_ascii_uppercase()).unwrap_or(false)
+    name.chars()
+        .next()
+        .map(|c| c.is_ascii_uppercase())
+        .unwrap_or(false)
 }
 
 fn collect_go(node: Node, source: &str, out: &mut Vec<ExtractedSymbol>) {
@@ -398,16 +406,16 @@ fn spans_overlap(a_start: usize, a_end: usize, b_start: usize, b_end: usize) -> 
     a_start <= b_end && b_start <= a_end
 }
 
-pub fn analyze_file_symbols(
-    file: &mut DiffFile,
-    old_src: Option<&str>,
-    new_src: Option<&str>,
-) {
+pub fn analyze_file_symbols(file: &mut DiffFile, old_src: Option<&str>, new_src: Option<&str>) {
     let lang = detect_language(&file.path);
     file.language = lang.to_string();
 
-    let old_syms = old_src.map(|s| extract_symbols(lang, s)).unwrap_or_default();
-    let new_syms = new_src.map(|s| extract_symbols(lang, s)).unwrap_or_default();
+    let old_syms = old_src
+        .map(|s| extract_symbols(lang, s))
+        .unwrap_or_default();
+    let new_syms = new_src
+        .map(|s| extract_symbols(lang, s))
+        .unwrap_or_default();
 
     let old_by_key: HashMap<(&str, &str), &ExtractedSymbol> = old_syms
         .iter()
@@ -436,8 +444,14 @@ pub fn analyze_file_symbols(
             .filter_map(|l| l.old_line)
             .collect();
 
-        let new_range = min_max(&new_changed).unwrap_or((hunk.new_start, hunk.new_start + hunk.new_count.saturating_sub(1)));
-        let old_range = min_max(&old_changed).unwrap_or((hunk.old_start, hunk.old_start + hunk.old_count.saturating_sub(1)));
+        let new_range = min_max(&new_changed).unwrap_or((
+            hunk.new_start,
+            hunk.new_start + hunk.new_count.saturating_sub(1),
+        ));
+        let old_range = min_max(&old_changed).unwrap_or((
+            hunk.old_start,
+            hunk.old_start + hunk.old_count.saturating_sub(1),
+        ));
 
         // Inspect symbols in the new version touched by added/modified lines
         for nsym in &new_syms {
@@ -452,7 +466,8 @@ pub fn analyze_file_symbols(
                 continue;
             }
             let key = (nsym.name.clone(), kind_key(nsym.kind).to_string());
-            let sc = if let Some(osym) = old_by_key.get(&(nsym.name.as_str(), kind_key(nsym.kind))) {
+            let sc = if let Some(osym) = old_by_key.get(&(nsym.name.as_str(), kind_key(nsym.kind)))
+            {
                 let change = if osym.signature != nsym.signature {
                     SymbolChangeKind::SignatureChanged
                 } else {
@@ -480,7 +495,9 @@ pub fn analyze_file_symbols(
                     end_line: nsym.end_line,
                 }
             };
-            file_sym_map.entry(key.clone()).or_insert_with(|| sc.clone());
+            file_sym_map
+                .entry(key.clone())
+                .or_insert_with(|| sc.clone());
             hunk_syms.entry(key).or_insert(sc);
         }
 
@@ -505,7 +522,9 @@ pub fn analyze_file_symbols(
                 start_line: osym.start_line,
                 end_line: osym.end_line,
             };
-            file_sym_map.entry(key.clone()).or_insert_with(|| sc.clone());
+            file_sym_map
+                .entry(key.clone())
+                .or_insert_with(|| sc.clone());
             hunk_syms.entry(key).or_insert(sc);
         }
 
@@ -547,7 +566,8 @@ mod tests {
 
     #[test]
     fn extracts_rust_symbols_and_detects_sig_change() {
-        let old = "pub fn verify_jwt(token: &str) -> bool {\n    !token.is_empty()\n}\nfn helper() {}\n";
+        let old =
+            "pub fn verify_jwt(token: &str) -> bool {\n    !token.is_empty()\n}\nfn helper() {}\n";
         let new = "pub fn verify_jwt(token: &str, leeway: u64) -> bool {\n    !token.is_empty() && leeway < 60\n}\nfn helper() {}\n";
         let diff = r#"diff --git a/src/auth.rs b/src/auth.rs
 --- a/src/auth.rs
@@ -573,21 +593,34 @@ mod tests {
     fn extracts_typescript_python_and_go_symbols() {
         let ts = "export interface User { id: string }\nexport function getUser(id: string) { return id }\nfunction local() {}\n";
         let ts_syms = extract_symbols("typescript", ts);
-        assert!(ts_syms.iter().any(|s| s.name == "User" && s.is_public && s.kind == SymbolKind::Interface));
-        assert!(ts_syms.iter().any(|s| s.name == "getUser" && s.is_public && s.kind == SymbolKind::Function));
+        assert!(ts_syms
+            .iter()
+            .any(|s| s.name == "User" && s.is_public && s.kind == SymbolKind::Interface));
+        assert!(ts_syms
+            .iter()
+            .any(|s| s.name == "getUser" && s.is_public && s.kind == SymbolKind::Function));
         assert!(ts_syms.iter().any(|s| s.name == "local" && !s.is_public));
 
         let py = "class Billing:\n    def charge(self, amount):\n        return amount\ndef _internal():\n    pass\n";
         let py_syms = extract_symbols("python", py);
-        assert!(py_syms.iter().any(|s| s.name == "Billing" && s.is_public && s.kind == SymbolKind::Class));
-        assert!(py_syms.iter().any(|s| s.name == "charge" && s.is_public && s.kind == SymbolKind::Method));
-        assert!(py_syms.iter().any(|s| s.name == "_internal" && !s.is_public));
+        assert!(py_syms
+            .iter()
+            .any(|s| s.name == "Billing" && s.is_public && s.kind == SymbolKind::Class));
+        assert!(py_syms
+            .iter()
+            .any(|s| s.name == "charge" && s.is_public && s.kind == SymbolKind::Method));
+        assert!(py_syms
+            .iter()
+            .any(|s| s.name == "_internal" && !s.is_public));
 
-        let go = "package api\nfunc HandleReq() {}\nfunc helper() {}\ntype Config struct { Port int }\n";
+        let go =
+            "package api\nfunc HandleReq() {}\nfunc helper() {}\ntype Config struct { Port int }\n";
         let go_syms = extract_symbols("go", go);
         assert!(go_syms.iter().any(|s| s.name == "HandleReq" && s.is_public));
         assert!(go_syms.iter().any(|s| s.name == "helper" && !s.is_public));
-        assert!(go_syms.iter().any(|s| s.name == "Config" && s.is_public && s.kind == SymbolKind::Struct));
+        assert!(go_syms
+            .iter()
+            .any(|s| s.name == "Config" && s.is_public && s.kind == SymbolKind::Struct));
     }
 
     #[test]
@@ -601,8 +634,15 @@ new file mode 100644
 +fn priv_fn() {}
 "#;
         let mut nf = parse_unified_diff(new_diff);
-        analyze_file_symbols(&mut nf[0], None, Some("pub fn created() {}\nfn priv_fn() {}\n"));
-        assert!(nf[0].symbols.iter().any(|s| s.name == "created" && s.change == SymbolChangeKind::Added));
+        analyze_file_symbols(
+            &mut nf[0],
+            None,
+            Some("pub fn created() {}\nfn priv_fn() {}\n"),
+        );
+        assert!(nf[0]
+            .symbols
+            .iter()
+            .any(|s| s.name == "created" && s.change == SymbolChangeKind::Added));
 
         let del_diff = r#"diff --git a/src/gone.rs b/src/gone.rs
 deleted file mode 100644
@@ -613,7 +653,14 @@ deleted file mode 100644
 -fn gone() {}
 "#;
         let mut df = parse_unified_diff(del_diff);
-        analyze_file_symbols(&mut df[0], Some("pub fn removed() {}\nfn gone() {}\n"), None);
-        assert!(df[0].symbols.iter().any(|s| s.name == "removed" && s.change == SymbolChangeKind::Deleted));
+        analyze_file_symbols(
+            &mut df[0],
+            Some("pub fn removed() {}\nfn gone() {}\n"),
+            None,
+        );
+        assert!(df[0]
+            .symbols
+            .iter()
+            .any(|s| s.name == "removed" && s.change == SymbolChangeKind::Deleted));
     }
 }

@@ -68,19 +68,50 @@ pub fn classify_layer(path: &str) -> Layer {
         return Layer::Config;
     }
 
-    for kw in ["api/", "route", "handler", "controller", "endpoint", "grpc", "graphql", "middleware"] {
+    for kw in [
+        "api/",
+        "route",
+        "handler",
+        "controller",
+        "endpoint",
+        "grpc",
+        "graphql",
+        "middleware",
+    ] {
         if lower.contains(kw) {
             return Layer::Api;
         }
     }
 
-    for kw in ["db/", "sql", "migration", "schema", "model", "repo", "store", "database"] {
+    for kw in [
+        "db/",
+        "sql",
+        "migration",
+        "schema",
+        "model",
+        "repo",
+        "store",
+        "database",
+    ] {
         if lower.contains(kw) {
             return Layer::Data;
         }
     }
 
-    for kw in ["ui/", "component", "view", "page", "template", "frontend", "web/", ".css", ".scss", ".html", ".tsx", ".jsx"] {
+    for kw in [
+        "ui/",
+        "component",
+        "view",
+        "page",
+        "template",
+        "frontend",
+        "web/",
+        ".css",
+        ".scss",
+        ".html",
+        ".tsx",
+        ".jsx",
+    ] {
         if lower.contains(kw) {
             return Layer::Ui;
         }
@@ -183,7 +214,10 @@ fn has_deleted_test(file: &DiffFile) -> Option<String> {
         })
         .count();
     if removed_markers > added_markers {
-        return Some(format!("{} test case(s) removed", removed_markers - added_markers));
+        return Some(format!(
+            "{} test case(s) removed",
+            removed_markers - added_markers
+        ));
     }
     None
 }
@@ -293,7 +327,10 @@ pub fn evaluate_risks(files: &mut [DiffFile]) -> Vec<RiskFlag> {
                     kind: RiskKind::UntestedChange,
                     severity: RiskSeverity::Medium,
                     file: file.path.clone(),
-                    detail: format!("+{}/-{} lines with no test change in diff", file.additions, file.deletions),
+                    detail: format!(
+                        "+{}/-{} lines with no test change in diff",
+                        file.additions, file.deletions
+                    ),
                 };
                 file.risks.push(flag.clone());
                 global_risks.push(flag);

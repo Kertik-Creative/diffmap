@@ -1,27 +1,37 @@
 # `diffmap`
 
+[![CI](https://github.com/KertikAntigravity/diffmap/actions/workflows/ci.yml/badge.svg)](https://github.com/KertikAntigravity/diffmap/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/Rust-stable-orange.svg)](https://www.rust-lang.org/)
+
 **Deterministic blast-radius review maps and token-budgeted diff compression for humans and coding agents.**
 
-A single, offline, zero-LLM Rust binary that parses any `git diff`, extracts changed symbols with **Tree-sitter**, scans the repo in parallel for callers/importers (**blast radius**), flags risks, collapses lockfile/generated noise, and emits:
+A single, offline, zero-LLM Rust binary that parses any `git diff`, extracts changed symbols with **Tree-sitter**, scans the repo in parallel for callers/importers (**blast radius**), flags risks, collapses lockfile/generated noise, and produces two first-class outputs:
 
-1. **Token-budgeted compact map (`--compact` / `diffmap mcp`)** — cuts diff tokens by ~80–90% with short hunk IDs (`H1`, `H2`, …) for on-demand drill-down.
-2. **Single-file interactive HTML review map (`--html` / `--open`)** — clickable SVG blast-radius dependency graph, layer grouping, risk pills, and expandable colored diffs. **Zero CDN links.**
+1. **Token-budgeted compact map (`--compact` / `diffmap mcp`)** — cuts diff tokens by ~80–98% with short hunk IDs (`H1`, `H2`, …) for on-demand drill-down.
+2. **Single-file interactive HTML review map (`--html` / `--open`)** — clickable SVG blast-radius dependency graph, layer grouping, risk pills, expandable colored diffs, and a one-click **Copy Compact Map (for AI)** button. **Zero external CDN links.**
 
 ---
 
 ## Install
 
 ```bash
+# Install directly from GitHub
+cargo install --git https://github.com/KertikAntigravity/diffmap
+
+# Or build from a local clone
+git clone https://github.com/KertikAntigravity/diffmap.git
+cd diffmap
 cargo install --path .
 ```
 
 ## Quickstart
 
 ```bash
-# Compact token-saving map (working tree, or main...HEAD if clean)
+# Compact token-saving map (working tree, or auto-diffs main...HEAD if clean)
 diffmap
 
-# Specific revision range or PR
+# Specific revision range, staged changes, or GitHub PR
 diffmap main...HEAD --budget 800
 diffmap --staged
 diffmap --pr 42
@@ -41,26 +51,52 @@ diffmap main...HEAD --json
 git diff HEAD~3 | diffmap -
 ```
 
-## Example Output
+## Measured Example Output
+
+On a realistic 6-file multi-language diff (Rust, TypeScript, Python, tests, and a 400-package `Cargo.lock` bump):
 
 ```text
-DIFFMAP HEAD~1..HEAD | 7 files (+429 -415) | ~5,400 -> ~230 tok (96% saved)
-RISKS: [4 HIGH, 1 MED] DELETED_TEST (tests/auth_test.rs), PUBLIC_API_CHANGE (src/auth/token.rs), SECURITY_SENSITIVE (src/auth/token.rs), UNTESTED_CHANGE (src/api/billing.rs)
+DIFFMAP HEAD~1..HEAD | 6 files (+425 -407) | ~14785 -> ~360 tok (98% saved)
+RISKS: [4 HIGH, 2 MED] PUBLIC_API_CHANGE (src/auth/token.rs), SECURITY_SENSITIVE (src/auth/token.rs), DELETED_TEST (tests/auth_test.rs), SECURITY_SENSITIVE (tests/auth_test.rs), PUBLIC_API_CHANGE (scripts/sync.py), UNTESTED_CHANGE (src/api/billing.rs)
 
-[CORE] src/auth/token.rs (+1 -1)  blast: 1 callers  !PUBLIC_API_CHANGE  !SECURITY_SENSITIVE
+[CORE] src/auth/token.rs (+2 -2)  blast: 1 callers  !PUBLIC_API_CHANGE  !SECURITY_SENSITIVE
   H1 fn verify_jwt [sig changed]
   callers: src/api/middleware.rs
-[TESTS] tests/auth_test.rs (+0 -4)  !DELETED_TEST
+[TESTS] tests/auth_test.rs (+0 -2)  !DELETED_TEST  !SECURITY_SENSITIVE
   H2 fn test_jwt_expired [deleted]
 [API] src/api/billing.rs (+20 -0)  !UNTESTED_CHANGE
   H3 fn create_invoice [modified]
+[OTHER] scripts/sync.py (+2 -2)  !PUBLIC_API_CHANGE
+  H4 fn sync_all [sig changed]
+[UI] web/client.ts (+1 -1)
+  H5 fn fetchInvoice [modified]
 [NOISE] 1 collapsed: Cargo.lock (+400 -400)
 Tip: `diffmap hunk H1` for raw diff | `diffmap callers <symbol>` for full callers
 ```
 
-## MCP Server (Ultra-Lean Schema < 300 Tokens)
+**~14,785 tokens → ~360 tokens (98% saved)** — while preserving every high-severity risk flag and caller relationship.
 
-`diffmap mcp` exposes 3 stdio tools (`diff_map`, `diff_hunk`, `diff_callers`) with zero external dependencies and a tiny JSON schema so it doesn't eat the context window you're trying to save.
+## CLI Reference
+
+| Command / Flag | Description |
+| --- | --- |
+| `diffmap [RANGE]` | Analyze working tree (or `main...HEAD` / `master...HEAD` if clean), `<range>`, or `-` (stdin) |
+| `--staged` | Analyze staged (`--cached`) changes |
+| `--pr <NUM>` | Analyze a GitHub pull request via `gh pr diff` |
+| `--compact` | Emit compact token-budgeted map (default output) |
+| `--budget <N>` | Target token budget for compact output (default: `1200`) |
+| `--html <PATH>` | Write a self-contained interactive HTML review map to `PATH` |
+| `--open` | Write HTML review map to a temp file and open in your browser |
+| `--json` | Emit structured JSON analysis |
+| `--repo <PATH>` | Target repository path (defaults to current directory) |
+| `--no-graph` | Skip repo-wide blast-radius caller scan |
+| `diffmap hunk <ID> [RANGE]` | Print raw unified diff for a specific hunk ID (e.g. `H1`) |
+| `diffmap callers <QUERY> [RANGE]` | List repo callers/importers matching a symbol or file path |
+| `diffmap mcp [--repo <PATH>]` | Run zero-dependency stdio MCP server |
+
+## MCP Server (Ultra-Lean `< 300`-Token Schema)
+
+`diffmap mcp` exposes 3 stdio tools (`diff_map`, `diff_hunk`, `diff_callers`) with zero external dependencies and a minimal JSON schema (< 300 estimated tokens) so it doesn't bloat the context window you're trying to save.
 
 ### Claude Code / Cursor / Codex
 
@@ -75,21 +111,23 @@ Tip: `diffmap hunk H1` for raw diff | `diffmap callers <symbol>` for full caller
 }
 ```
 
-## How It Works
+## Supported Languages & Risk Rules
 
-1. **Git Diff Parser (`src/git.rs`)** — parses unified diffs including new, deleted, renamed, and binary files.
-2. **Tree-sitter AST Extractor (`src/lang.rs`)** — extracts functions, methods, classes, structs, traits, interfaces, enums, and visibility for **Rust, TypeScript/TSX, JavaScript, Python, and Go** (with a clean generic fallback for other files).
-3. **Parallel Blast-Radius Scanner (`src/graph.rs`)** — scans tracked repository files in parallel (`rayon`) with whole-word boundary matching to find callers and importers.
-4. **Risk & Noise Engine (`src/risk.rs`)** — classifies layers (`API`, `CORE`, `DATA`, `UI`, `TESTS`, `CONFIG`, `DOCS`), collapses lockfiles/minified/snapshot noise, and flags:
-   - `PUBLIC_API_CHANGE`
-   - `SECURITY_SENSITIVE`
-   - `DELETED_TEST`
-   - `UNTESTED_CHANGE`
-   - `HIGH_FAN_IN`
-   - `MASSIVE_CHURN`
-5. **Budget Packer (`src/budget.rs`, `src/render_compact.rs`)** — ranks changes by risk × blast radius and packs within `--budget <tokens>` without ever dropping `HIGH` risk alerts.
-6. **Self-Contained HTML Report (`src/render_html.rs`)** — embeds XSS-safe JSON into a single zero-CDN dark-mode HTML file with an interactive SVG blast-radius graph and one-click "Copy Compact Map (for AI)".
+- **Tree-sitter AST extraction:** Rust, TypeScript, TSX, JavaScript, Python, Go (plus a generic fallback scanner for other languages).
+- **Layers:** `API`, `CORE`, `DATA`, `UI`, `TESTS`, `CONFIG`, `DOCS`, `OTHER`.
+- **Automatic noise collapsing:** lockfiles (`Cargo.lock`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`), `*.min.js`, `*.min.css`, `*.snap`, `*.pb.go`, `*.generated.*`, `dist/`, `build/`.
+- **Deterministic risk flags (never dropped under tight budgets):**
+  - `PUBLIC_API_CHANGE` — public symbol signature changed or deleted
+  - `SECURITY_SENSITIVE` — touches auth/jwt/crypto/token/secret/permission/workflow paths or symbols
+  - `DELETED_TEST` — removes a test function or test case
+  - `UNTESTED_CHANGE` — substantial core/API/data change with no matching test edit in the diff
+  - `HIGH_FAN_IN` — 3+ repo callers reference the changed file or symbols
+  - `MASSIVE_CHURN` — 300+ changed lines in one non-noise file
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the module map, local setup, and pre-PR checks.
 
 ## License
 
-MIT
+[MIT](LICENSE)

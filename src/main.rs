@@ -110,7 +110,10 @@ fn open_in_browser(path: &PathBuf) {
     #[cfg(target_os = "linux")]
     let _ = Command::new("xdg-open").arg(path).spawn();
     #[cfg(target_os = "windows")]
-    let _ = Command::new("cmd").args(["/C", "start", ""]).arg(path).spawn();
+    let _ = Command::new("cmd")
+        .args(["/C", "start", ""])
+        .arg(path)
+        .spawn();
 }
 
 fn main() {
@@ -137,9 +140,11 @@ fn main() {
                 budget: cli.budget,
                 no_graph: cli.no_graph,
             };
-            analyze(&opts).and_then(|(a, _)| render_hunk(&a, &id)).map(|out| {
-                print!("{out}");
-            })
+            analyze(&opts)
+                .and_then(|(a, _)| render_hunk(&a, &id))
+                .map(|out| {
+                    print!("{out}");
+                })
         }
         Some(Commands::Callers {
             query,
