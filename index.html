@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>diffmap — Cut Git Diff Tokens by 80–98% for AI Coding Agents & Humans</title>
+<meta name="description" content="Deterministic Rust CLI & <300-token MCP server that compresses git diffs by 80–98% using Tree-sitter AST symbols, parallel caller blast-radius scanning, and zero-CDN interactive HTML review maps.">
+<meta property="og:title" content="diffmap — Token-Budgeted Git Diff Maps & Blast-Radius Analysis">
+<meta property="og:description" content="Cut git diff tokens by 80–98% for Claude Code, Cursor, Codex, Gemini CLI, and Antigravity. Single deterministic Rust binary + <300-token MCP server.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kertik-creative.github.io/diffmap/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://kertik-creative.github.io/diffmap/">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="alternate" type="text/markdown" href="llms.txt" title="LLM Context Summary">
+<link rel="alternate" type="text/markdown" href="llms-full.txt" title="Full LLM & Agent Specification">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "diffmap",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux, Windows",
+      "softwareVersion": "0.1.0",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://kertik-creative.github.io/diffmap/",
+      "downloadUrl": "https://github.com/Kertik-Creative/diffmap/releases",
+      "description": "Deterministic blast-radius review maps and token-budgeted git diff compression for AI coding agents and humans. Includes a single-file Rust CLI, zero-CDN interactive HTML review map, and <300-token stdio MCP server (io.github.Kertik-Creative/diffmap).",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "diffmap",
+      "codeRepository": "https://github.com/Kertik-Creative/diffmap",
+      "programmingLanguage": "Rust",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+        "@type": "Organization",
+        "name": "Kertik-Creative",
+        "url": "https://github.com/Kertik-Creative"
+      }
+    }
+  ]
+}
+</script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2129;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.55; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 36px 20px 72px; }
+  nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 44px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; color: var(--text); }
+  .logo img { width: 32px; height: 32px; }
+  .nav-links { display: flex; gap: 16px; font-size: 13px; font-family: var(--mono); flex-wrap: wrap; }
+  .hero { text-align: left; margin-bottom: 36px; }
+  .pill {
+    display: inline-block; font-family: var(--mono); font-size: 12px; font-weight: 600;
+    background: rgba(63, 185, 80, 0.14); color: var(--green); border: 1px solid rgba(63, 185, 80, 0.4);
+    padding: 4px 12px; border-radius: 999px; margin-bottom: 14px;
+  }
+  h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.02em; }
+  .lead { font-size: 17px; color: var(--muted); max-width: 760px; margin: 0 0 24px; }
+  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px;
+    font-weight: 600; font-size: 14px; border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  }
+  .btn:hover { border-color: var(--accent); text-decoration: none; }
+  .btn.primary { background: #238636; border-color: #2ea043; color: #fff; }
+  .btn.primary:hover { background: #2ea043; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 32px 0; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; font-size: 13px; color: var(--muted); }
+  h2 { font-size: 20px; margin: 36px 0 12px; }
+  pre {
+    background: #090d12; border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; overflow-x: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.5; margin: 10px 0 18px;
+  }
+  .hl-green { color: var(--green); font-weight: 700; }
+  .hl-red { color: var(--red); font-weight: 700; }
+  .hl-blue { color: var(--accent); font-weight: 700; }
+  .hl-muted { color: var(--muted); }
+  footer { margin-top: 52px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="./">
+      <img src="logo.svg" alt="diffmap logo">
+      <span>diffmap</span>
+    </a>
+    <div class="nav-links">
+      <a href="demo.html">Live Interactive Demo</a>
+      <a href="llms.txt">llms.txt</a>
+      <a href="llms-full.txt">llms-full.txt</a>
+      <a href="https://github.com/Kertik-Creative/diffmap">GitHub</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <span class="pill">~14,785 &rarr; ~360 tokens (98% saved) &middot; Deterministic Rust + &lt;300-token MCP</span>
+    <h1>Stop feeding raw <code>git diff</code> walls into your coding agent.</h1>
+    <p class="lead">
+      <strong>diffmap</strong> is a single offline Rust binary (zero LLM calls) that extracts changed AST symbols with <strong>Tree-sitter</strong>, scans repo-wide caller <strong>blast radius</strong> in parallel, flags high-severity risks, and gives both AI agents and humans an instant architectural diff map.
+    </p>
+    <div class="cta-row">
+      <a class="btn primary" href="demo.html">Open Live HTML Blast-Radius Demo &rarr;</a>
+      <a class="btn" href="https://github.com/Kertik-Creative/diffmap">Star on GitHub</a>
+      <a class="btn" href="llms-full.txt">Read Full Agent Spec (<code>llms-full.txt</code>)</a>
+    </div>
+  </section>
+
+  <h2>1-Command Install for Humans &amp; AI Agents</h2>
+  <pre><code><span class="hl-muted"># Prebuilt binary (macOS &amp; Linux — no Rust toolchain needed)</span>
+curl -fsSL https://kertik-creative.github.io/diffmap/install.sh | sh
+
+<span class="hl-muted"># Portable Agent Skill (Claude Code, Cursor, Copilot, Codex, Windsurf)</span>
+npx skills add Kertik-Creative/diffmap
+
+<span class="hl-muted"># Claude Code Native Plugin (auto-installs binary + &lt;300-tok MCP server + skill)</span>
+/plugin marketplace add Kertik-Creative/diffmap
+/plugin install diffmap@diffmap
+
+<span class="hl-muted"># Gemini CLI Extension</span>
+gemini extensions install https://github.com/Kertik-Creative/diffmap
+
+<span class="hl-muted"># Cargo (from source)</span>
+cargo install --git https://github.com/Kertik-Creative/diffmap</code></pre>
+
+  <h2>Measured Compact Output (98% Token Reduction)</h2>
+  <pre><code>DIFFMAP HEAD~1..HEAD | 6 files (+425 -407) | <span class="hl-green">~14785 -&gt; ~360 tok (98% saved)</span>
+RISKS: <span class="hl-red">[4 HIGH, 2 MED]</span> PUBLIC_API_CHANGE (src/auth/token.rs), SECURITY_SENSITIVE (src/auth/token.rs), DELETED_TEST (tests/auth_test.rs), UNTESTED_CHANGE (src/api/billing.rs)
+
+[CORE] src/auth/token.rs (+2 -2)  blast: 1 callers  <span class="hl-red">!PUBLIC_API_CHANGE  !SECURITY_SENSITIVE</span>
+  <span class="hl-blue">H1</span> fn verify_jwt [sig changed]
+  callers: src/api/middleware.rs
+[TESTS] tests/auth_test.rs (+0 -2)  <span class="hl-red">!DELETED_TEST</span>
+  <span class="hl-blue">H2</span> fn test_jwt_expired [deleted]
+[API] src/api/billing.rs (+20 -0)  !UNTESTED_CHANGE
+  <span class="hl-blue">H3</span> fn create_invoice [modified]
+[NOISE] 1 collapsed: Cargo.lock (+400 -400)
+Tip: `diffmap hunk H1` for raw diff | `diffmap callers &lt;symbol&gt;` for full callers</code></pre>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Tree-sitter AST Symbols</h3>
+      <p>True syntax-tree extraction for Rust, TypeScript, TSX, JavaScript, Python, and Go (plus generic fallback) detects signature changes vs body edits.</p>
+    </div>
+    <div class="card">
+      <h3>Parallel Blast-Radius Graph</h3>
+      <p>Scans tracked repo files with <code>rayon</code> whole-word matching to map every downstream caller and importer of modified symbols.</p>
+    </div>
+    <div class="card">
+      <h3>&lt;300-Token Stdio MCP Server</h3>
+      <p>Exposes <code>diff_map</code>, <code>diff_hunk</code>, and <code>diff_callers</code> (`io.github.Kertik-Creative/diffmap`) without bloating your prompt schemas.</p>
+    </div>
+  </div>
+
+  <h2>Drop-In Stdio MCP Config (Cursor, Claude Code, Codex, Antigravity)</h2>
+  <pre><code>{
+  "mcpServers": {
+    "diffmap": {
+      "command": "diffmap",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre>
+
+  <footer>
+    <span>MIT License &middot; <a href="https://github.com/Kertik-Creative/diffmap">Kertik-Creative/diffmap</a></span>
+    <span>MCP Registry: <code>io.github.Kertik-Creative/diffmap</code> &middot; <a href="llms.txt">llms.txt</a></span>
+  </footer>
+</div>
+</body>
+</html>
