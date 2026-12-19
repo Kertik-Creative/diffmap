@@ -2,7 +2,7 @@
 
 > Deterministic blast-radius review maps and token-budgeted git diff compression for AI coding agents and humans.
 > Repository: https://github.com/Kertik-Creative/diffmap
-> Website & Live Demo: https://kertik-creative.github.io/diffmap/
+> Live Interactive HTML Demo: https://htmlpreview.github.io/?https://github.com/Kertik-Creative/diffmap/blob/main/site/demo.html
 > Official MCP Registry Name: `io.github.Kertik-Creative/diffmap`
 > License: MIT
 
@@ -17,7 +17,7 @@ Measured benchmark on a 6-file multi-language diff (Rust, TypeScript, Python, te
 
 ### 1. Prebuilt Binary (macOS & Linux, no Rust required)
 ```bash
-curl -fsSL https://kertik-creative.github.io/diffmap/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Kertik-Creative/diffmap/main/install.sh | sh
 ```
 
 ### 2. Cargo (Rust)

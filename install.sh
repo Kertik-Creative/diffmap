@@ -1,6 +1,6 @@
 #!/bin/sh
 # One-line installer for diffmap (prebuilt binary with cargo fallback).
-# Usage: curl -fsSL https://kertik-creative.github.io/diffmap/install.sh | sh
+# Usage: curl -fsSL https://raw.githubusercontent.com/Kertik-Creative/diffmap/main/install.sh | sh
 set -eu
 
 REPO="Kertik-Creative/diffmap"

@@ -43,8 +43,8 @@ I built `diffmap` — a single offline Rust binary (zero LLM calls, 100% determi
 
 2. For humans (`diffmap --open` / `--html`): emits a single zero-CDN dark-mode HTML file with an interactive SVG blast-radius dependency graph, layer filters, expandable colored diffs, and a "Copy Compact Map (for AI)" button.
 
-Live interactive HTML demo: https://kertik-creative.github.io/diffmap/demo.html
-1-line install: `curl -fsSL https://kertik-creative.github.io/diffmap/install.sh | sh`
+Live interactive HTML demo: https://htmlpreview.github.io/?https://github.com/Kertik-Creative/diffmap/blob/main/site/demo.html
+1-line install: `curl -fsSL https://raw.githubusercontent.com/Kertik-Creative/diffmap/main/install.sh | sh`
 
 Would love feedback on additional risk heuristics or language grammars to add next!
 ```
@@ -65,12 +65,12 @@ Every time Claude Code / Cursor / Codex runs `git diff` on a branch with lockfil
 - Scans tracked repo files in parallel (`rayon`) to find **downstream callers/importers** (blast radius)
 - Collapses lockfiles/snapshots/minified noise automatically and flags `PUBLIC_API_CHANGE`, `SECURITY_SENSITIVE`, `DELETED_TEST`, and `UNTESTED_CHANGE` (never dropped even under tight `--budget` caps)
 - Exposes a 3-tool stdio MCP server (`diff_map`, `diff_hunk`, `diff_callers`) whose **entire tool schema is <300 tokens**
-- Also generates a **zero-CDN single-file interactive HTML review map** (`diffmap --open`) with a clickable SVG blast-radius graph: https://kertik-creative.github.io/diffmap/demo.html
+- Also generates a **zero-CDN single-file interactive HTML review map** (`diffmap --open`) with a clickable SVG blast-radius graph: https://htmlpreview.github.io/?https://github.com/Kertik-Creative/diffmap/blob/main/site/demo.html
 
 Install in one command:
 - Claude Code plugin: `/plugin marketplace add Kertik-Creative/diffmap` -> `/plugin install diffmap@diffmap`
 - Portable skill: `npx skills add Kertik-Creative/diffmap`
-- Binary: `curl -fsSL https://kertik-creative.github.io/diffmap/install.sh | sh`
+- Binary: `curl -fsSL https://raw.githubusercontent.com/Kertik-Creative/diffmap/main/install.sh | sh`
 ```
 
 ---

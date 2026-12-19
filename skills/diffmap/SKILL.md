@@ -10,7 +10,7 @@ Use `diffmap` instead of dumping raw `git diff` outputs into your context window
 ## Installation (if `diffmap` is not on PATH)
 
 ```bash
-curl -fsSL https://kertik-creative.github.io/diffmap/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Kertik-Creative/diffmap/main/install.sh | sh
 # or: cargo install --git https://github.com/Kertik-Creative/diffmap
 ```
 

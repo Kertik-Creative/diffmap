@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Kertik-Creative/diffmap/actions/workflows/ci.yml/badge.svg)](https://github.com/Kertik-Creative/diffmap/actions/workflows/ci.yml)
 [![MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.Kertik--Creative%2Fdiffmap-58a6ff)](https://registry.modelcontextprotocol.io/v0.1/servers?search=diffmap)
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Interactive_HTML_Map-3fb950)](https://kertik-creative.github.io/diffmap/demo.html)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Interactive_HTML_Map-3fb950)](https://htmlpreview.github.io/?https://github.com/Kertik-Creative/diffmap/blob/main/site/demo.html)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-stable-orange.svg)](https://www.rust-lang.org/)
 
@@ -15,7 +15,7 @@ A single, offline, zero-LLM Rust binary that parses any `git diff`, extracts cha
 1. **Token-budgeted compact map (`--compact` / `diffmap mcp`)** — cuts diff context tokens by **~80–98%** with short hunk IDs (`H1`, `H2`, …) for on-demand drill-down.
 2. **Single-file interactive HTML review map (`--html` / `--open`)** — clickable SVG blast-radius dependency graph, layer grouping, risk pills, expandable colored diffs, and a one-click **Copy Compact Map (for AI)** button. **Zero external CDN links.**
 
-**[Open Live Interactive HTML Demo &rarr;](https://kertik-creative.github.io/diffmap/demo.html)** &middot; **[Website](https://kertik-creative.github.io/diffmap/)** &middot; **[`llms.txt`](https://kertik-creative.github.io/diffmap/llms.txt)** &middot; **[`llms-full.txt`](https://kertik-creative.github.io/diffmap/llms-full.txt)**
+**[Open Live Interactive HTML Demo &rarr;](https://htmlpreview.github.io/?https://github.com/Kertik-Creative/diffmap/blob/main/site/demo.html)** &middot; **[`llms.txt`](https://raw.githubusercontent.com/Kertik-Creative/diffmap/main/llms.txt)** &middot; **[`llms-full.txt`](https://raw.githubusercontent.com/Kertik-Creative/diffmap/main/llms-full.txt)** &middot; **[`SKILL.md`](https://raw.githubusercontent.com/Kertik-Creative/diffmap/main/skills/diffmap/SKILL.md)**
 
 ---
 
@@ -24,7 +24,7 @@ A single, offline, zero-LLM Rust binary that parses any `git diff`, extracts cha
 ### 1-Line Prebuilt Binary (macOS & Linux — no Rust required)
 
 ```bash
-curl -fsSL https://kertik-creative.github.io/diffmap/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Kertik-Creative/diffmap/main/install.sh | sh
 ```
 
 ### AI Coding Agent Harnesses (1-Command Setup)

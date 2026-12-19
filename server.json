@@ -3,7 +3,7 @@
   "name": "io.github.Kertik-Creative/diffmap",
   "title": "diffmap",
   "description": "Token-budgeted git diff maps and blast-radius caller analysis for coding agents",
-  "websiteUrl": "https://kertik-creative.github.io/diffmap/",
+  "websiteUrl": "https://github.com/Kertik-Creative/diffmap#readme",
   "repository": {
     "url": "https://github.com/Kertik-Creative/diffmap",
     "source": "github"
