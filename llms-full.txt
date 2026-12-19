@@ -1,0 +1,100 @@
+# diffmap — Complete LLM & AI Agent Reference
+
+> Deterministic blast-radius review maps and token-budgeted git diff compression for AI coding agents and humans.
+> Repository: https://github.com/Kertik-Creative/diffmap
+> Website & Live Demo: https://kertik-creative.github.io/diffmap/
+> Official MCP Registry Name: `io.github.Kertik-Creative/diffmap`
+> License: MIT
+
+## Why AI Agents Should Use `diffmap`
+
+Raw `git diff` outputs frequently burn 5,000–30,000 context tokens on lockfile noise, context lines, and low-risk boilerplate. `diffmap` is a single native Rust binary (zero LLM API calls, 100% deterministic and offline) that parses any `git diff`, extracts AST symbol changes with Tree-sitter, scans repo-wide callers/importers in parallel (`rayon`), flags high-severity risks, collapses lockfile/generated noise, and assigns stable hunk IDs (`H1`, `H2`, …) so agents fetch raw hunks only on demand.
+
+Measured benchmark on a 6-file multi-language diff (Rust, TypeScript, Python, tests, 400-package `Cargo.lock`):
+`~14,785 raw diff tokens -> ~360 compact tokens (98% saved)` while preserving 100% of high-severity risk flags and caller edges.
+
+## Installation Across Agent Harnesses
+
+### 1. Prebuilt Binary (macOS & Linux, no Rust required)
+```bash
+curl -fsSL https://kertik-creative.github.io/diffmap/install.sh | sh
+```
+
+### 2. Cargo (Rust)
+```bash
+cargo install --git https://github.com/Kertik-Creative/diffmap
+```
+
+### 3. Portable Skill (`npx skills`)
+```bash
+npx skills add Kertik-Creative/diffmap
+```
+
+### 4. Claude Code Plugin
+```text
+/plugin marketplace add Kertik-Creative/diffmap
+/plugin install diffmap@diffmap
+```
+
+### 5. Gemini CLI Extension
+```bash
+gemini extensions install https://github.com/Kertik-Creative/diffmap
+```
+
+### 6. Stdio MCP Configuration (Claude Code, Cursor, Codex, Antigravity, Windsurf)
+```json
+{
+  "mcpServers": {
+    "diffmap": {
+      "command": "diffmap",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+## MCP Tools (`diffmap mcp` — Total Schema < 300 Tokens)
+
+1. **`diff_map`**
+   - Arguments: `{ "range"?: string, "budget"?: integer }` (defaults: working tree or `main...HEAD` if clean, `budget = 1200`)
+   - Returns: Risk-ranked compact structural diff map with token-savings summary, layer tags, symbol changes, caller counts, collapsed noise summary, and hunk IDs (`H1`..`Hn`).
+2. **`diff_hunk`**
+   - Arguments: `{ "id": string, "range"?: string }` (required: `id`, e.g. `"H1"`)
+   - Returns: Exact raw unified diff hunk and enclosing symbol context for `id`.
+3. **`diff_callers`**
+   - Arguments: `{ "query": string, "range"?: string }` (required: `query`, symbol name or file path)
+   - Returns: `file:line` list of repository callers/importers matching `query`.
+
+## CLI Commands & Flags
+
+```text
+diffmap [RANGE] [OPTIONS]
+diffmap hunk <ID> [RANGE] [--staged] [--pr <NUM>] [--repo <PATH>]
+diffmap callers <QUERY> [RANGE] [--staged] [--pr <NUM>] [--repo <PATH>]
+diffmap mcp [--repo <PATH>]
+
+Options:
+  [RANGE]          Git revision range (e.g. main...HEAD, HEAD~2..HEAD) or "-" for stdin
+  --staged         Analyze staged (--cached) changes
+  --pr <NUM>       Analyze a GitHub pull request via `gh pr diff`
+  --compact        Emit compact token-budgeted map (default stdout format)
+  --budget <N>     Target token budget for compact output [default: 1200]
+  --json           Emit full structured JSON analysis (DiffAnalysis schema)
+  --html <PATH>    Write self-contained zero-CDN interactive HTML review map
+  --open           Write HTML review map to temp file and open in browser
+  --repo <PATH>    Target repository path [default: current directory]
+  --no-graph       Skip repo-wide blast-radius caller scan
+```
+
+## Deterministic Intelligence Rules
+
+- **Tree-sitter AST symbol & signature diffing:** Rust (`.rs`), TypeScript (`.ts`), TSX (`.tsx`), JavaScript (`.js`, `.mjs`, `.jsx`), Python (`.py`), Go (`.go`), plus generic fallback for all other text files.
+- **Architectural layers:** `API`, `CORE`, `DATA`, `UI`, `TESTS`, `CONFIG`, `DOCS`, `OTHER`.
+- **Risk flags (never dropped even under tight `--budget`):**
+  - `PUBLIC_API_CHANGE` (`HIGH` if callers > 0, else `MED`): exported/public symbol signature changed or deleted.
+  - `SECURITY_SENSITIVE` (`HIGH`): path or changed symbol matches auth, jwt, oauth, crypto, cipher, token, secret, password, permission, rbac, acl, csrf, cors, sanitize, `.github/workflows`, `Dockerfile`, or `migrations/`.
+  - `DELETED_TEST` (`HIGH`): test function or test case removed.
+  - `UNTESTED_CHANGE` (`MED`): `CORE`/`API`/`DATA` file with >=15 changed lines (or >=2 callers) and no matching test file touched in the diff.
+  - `HIGH_FAN_IN` (`MED`): >=3 repository files reference the changed file or exported symbols.
+  - `MASSIVE_CHURN` (`LOW`): >=300 changed lines in one non-noise file.
+- **Automatic noise collapsing:** `Cargo.lock`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`, `*.min.js`, `*.min.css`, `*.snap`, `*.pb.go`, `*.generated.*`, `dist/`, `build/`.

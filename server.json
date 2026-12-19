@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Kertik-Creative/diffmap",
+  "title": "diffmap",
+  "description": "Token-budgeted git diff maps and blast-radius caller analysis for coding agents",
+  "websiteUrl": "https://kertik-creative.github.io/diffmap/",
+  "repository": {
+    "url": "https://github.com/Kertik-Creative/diffmap",
+    "source": "github"
+  },
+  "version": "0.1.0"
+}

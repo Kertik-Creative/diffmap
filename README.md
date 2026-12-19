@@ -1,29 +1,43 @@
 # `diffmap`
 
-[![CI](https://github.com/KertikAntigravity/diffmap/actions/workflows/ci.yml/badge.svg)](https://github.com/KertikAntigravity/diffmap/actions/workflows/ci.yml)
+[![CI](https://github.com/Kertik-Creative/diffmap/actions/workflows/ci.yml/badge.svg)](https://github.com/Kertik-Creative/diffmap/actions/workflows/ci.yml)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.Kertik--Creative%2Fdiffmap-58a6ff)](https://registry.modelcontextprotocol.io/v0.1/servers?search=diffmap)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Interactive_HTML_Map-3fb950)](https://kertik-creative.github.io/diffmap/demo.html)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-stable-orange.svg)](https://www.rust-lang.org/)
 
-**Deterministic blast-radius review maps and token-budgeted diff compression for humans and coding agents.**
+<!-- mcp-name: io.github.Kertik-Creative/diffmap -->
+
+**Deterministic blast-radius review maps and token-budgeted diff compression for AI coding agents and humans.**
 
 A single, offline, zero-LLM Rust binary that parses any `git diff`, extracts changed symbols with **Tree-sitter**, scans the repo in parallel for callers/importers (**blast radius**), flags risks, collapses lockfile/generated noise, and produces two first-class outputs:
 
-1. **Token-budgeted compact map (`--compact` / `diffmap mcp`)** — cuts diff tokens by ~80–98% with short hunk IDs (`H1`, `H2`, …) for on-demand drill-down.
+1. **Token-budgeted compact map (`--compact` / `diffmap mcp`)** — cuts diff context tokens by **~80–98%** with short hunk IDs (`H1`, `H2`, …) for on-demand drill-down.
 2. **Single-file interactive HTML review map (`--html` / `--open`)** — clickable SVG blast-radius dependency graph, layer grouping, risk pills, expandable colored diffs, and a one-click **Copy Compact Map (for AI)** button. **Zero external CDN links.**
+
+**[Open Live Interactive HTML Demo &rarr;](https://kertik-creative.github.io/diffmap/demo.html)** &middot; **[Website](https://kertik-creative.github.io/diffmap/)** &middot; **[`llms.txt`](https://kertik-creative.github.io/diffmap/llms.txt)** &middot; **[`llms-full.txt`](https://kertik-creative.github.io/diffmap/llms-full.txt)**
 
 ---
 
-## Install
+## Install (Humans & AI Agents)
+
+### 1-Line Prebuilt Binary (macOS & Linux — no Rust required)
 
 ```bash
-# Install directly from GitHub
-cargo install --git https://github.com/KertikAntigravity/diffmap
-
-# Or build from a local clone
-git clone https://github.com/KertikAntigravity/diffmap.git
-cd diffmap
-cargo install --path .
+curl -fsSL https://kertik-creative.github.io/diffmap/install.sh | sh
 ```
+
+### AI Coding Agent Harnesses (1-Command Setup)
+
+| Agent / Ecosystem | Install Command |
+| --- | --- |
+| **Portable Skill (`npx skills`)** | `npx skills add Kertik-Creative/diffmap` |
+| **Claude Code Plugin** | `/plugin marketplace add Kertik-Creative/diffmap` then `/plugin install diffmap@diffmap` |
+| **Gemini CLI Extension** | `gemini extensions install https://github.com/Kertik-Creative/diffmap` |
+| **Codex / Cursor / Antigravity** | Add `diffmap mcp` to `mcpServers` (see below) or load workspace plugin |
+| **Cargo (from source)** | `cargo install --git https://github.com/Kertik-Creative/diffmap` |
+
+---
 
 ## Quickstart
 
@@ -44,14 +58,12 @@ diffmap callers verify_jwt main...HEAD
 diffmap main...HEAD --open
 diffmap main...HEAD --html review.html
 
-# Machine-readable JSON
+# Machine-readable JSON or piped stdin
 diffmap main...HEAD --json
-
-# Pipe any diff from stdin
 git diff HEAD~3 | diffmap -
 ```
 
-## Measured Example Output
+## Measured Benchmark Output
 
 On a realistic 6-file multi-language diff (Rust, TypeScript, Python, tests, and a 400-package `Cargo.lock` bump):
 
@@ -74,7 +86,7 @@ RISKS: [4 HIGH, 2 MED] PUBLIC_API_CHANGE (src/auth/token.rs), SECURITY_SENSITIVE
 Tip: `diffmap hunk H1` for raw diff | `diffmap callers <symbol>` for full callers
 ```
 
-**~14,785 tokens → ~360 tokens (98% saved)** — while preserving every high-severity risk flag and caller relationship.
+**~14,785 tokens &rarr; ~360 tokens (98% saved)** — while preserving every high-severity risk flag and caller relationship.
 
 ## CLI Reference
 
@@ -96,9 +108,7 @@ Tip: `diffmap hunk H1` for raw diff | `diffmap callers <symbol>` for full caller
 
 ## MCP Server (Ultra-Lean `< 300`-Token Schema)
 
-`diffmap mcp` exposes 3 stdio tools (`diff_map`, `diff_hunk`, `diff_callers`) with zero external dependencies and a minimal JSON schema (< 300 estimated tokens) so it doesn't bloat the context window you're trying to save.
-
-### Claude Code / Cursor / Codex
+`diffmap mcp` (registered as **`io.github.Kertik-Creative/diffmap`** in the Official MCP Registry) exposes 3 stdio tools (`diff_map`, `diff_hunk`, `diff_callers`) with zero external dependencies and a `< 300`-token JSON schema so it never bloats the context window you're trying to save.
 
 ```json
 {
@@ -109,6 +119,13 @@ Tip: `diffmap hunk H1` for raw diff | `diffmap callers <symbol>` for full caller
     }
   }
 }
+```
+
+### Drop-In `CLAUDE.md` / `AGENTS.md` Rule
+
+```markdown
+- Prefer `diffmap --compact --budget 800` (or the `diff_map` MCP tool) instead of running raw `git diff`.
+- Check `RISKS:` flags first, expand individual hunks with `diffmap hunk <ID>`, and inspect downstream callers with `diffmap callers <symbol>`.
 ```
 
 ## Supported Languages & Risk Rules

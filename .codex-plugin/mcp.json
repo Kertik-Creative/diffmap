@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "diffmap": {
+      "command": "sh",
+      "args": ["./scripts/run-mcp.sh"],
+      "cwd": ".",
+      "default_tools_approval_mode": "approve"
+    }
+  }
+}

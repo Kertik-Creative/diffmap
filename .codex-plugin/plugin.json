@@ -1,0 +1,29 @@
+{
+  "name": "diffmap",
+  "version": "0.1.0",
+  "description": "Cut git diff tokens by 80-98% for coding agents: Tree-sitter AST symbol diffs, caller blast radius, and <300-token MCP server.",
+  "author": {
+    "name": "Kertik-Creative",
+    "url": "https://github.com/Kertik-Creative"
+  },
+  "homepage": "https://kertik-creative.github.io/diffmap/",
+  "repository": "https://github.com/Kertik-Creative/diffmap",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "claude-code",
+    "gemini-cli",
+    "mcp",
+    "git-diff",
+    "token-optimization",
+    "code-review"
+  ],
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "diffmap",
+    "shortDescription": "Token-budgeted git diff maps and blast-radius caller analysis",
+    "developerName": "Kertik-Creative",
+    "category": "Productivity"
+  }
+}

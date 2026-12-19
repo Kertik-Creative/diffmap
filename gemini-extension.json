@@ -1,0 +1,13 @@
+{
+  "name": "diffmap",
+  "version": "0.1.0",
+  "description": "Cut git diff tokens by 80-98% for coding agents: Tree-sitter AST symbol diffs, caller blast radius, and <300-token MCP server.",
+  "mcpServers": {
+    "diffmap": {
+      "command": "sh",
+      "args": [
+        "${extensionPath}${/}scripts${/}run-mcp.sh"
+      ]
+    }
+  }
+}

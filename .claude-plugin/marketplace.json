@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "diffmap",
+  "version": "0.1.0",
+  "description": "Official Claude Code marketplace for diffmap — deterministic blast-radius review maps and token-budgeted git diff compression.",
+  "owner": {
+    "name": "Kertik-Creative"
+  },
+  "plugins": [
+    {
+      "name": "diffmap",
+      "version": "0.1.0",
+      "description": "Cut git diff tokens by 80-98% with Tree-sitter symbol maps, caller blast radius, risk flags, and on-demand hunk drill-down.",
+      "category": "development",
+      "source": "./",
+      "author": {
+        "name": "Kertik-Creative"
+      }
+    }
+  ]
+}

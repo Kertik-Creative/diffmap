@@ -7,7 +7,7 @@ Thanks for helping improve `diffmap`!
 Requires Rust stable (`rustup` recommended) and `git`.
 
 ```bash
-git clone https://github.com/KertikAntigravity/diffmap.git
+git clone https://github.com/Kertik-Creative/diffmap.git
 cd diffmap
 cargo test
 ```
