@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>diffmap — Review Map</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2129;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --high: #f85149;
+    --med: #d29922;
+    --low: #8b949e;
+    --add: #3fb950;
+    --add-bg: rgba(46, 160, 67, 0.16);
+    --del: #f85149;
+    --del-bg: rgba(248, 81, 73, 0.16);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(13, 17, 23, 0.94); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border); padding: 12px 18px;
+  }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+  .brand .pill { background: var(--panel); border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--accent); }
+  .stats { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: var(--mono); font-size: 12px; }
+  .add { color: var(--add); }
+  .del { color: var(--del); }
+  .saved-badge {
+    background: rgba(63, 185, 80, 0.15); border: 1px solid rgba(63, 185, 80, 0.4);
+    color: var(--add); padding: 3px 10px; border-radius: 999px; font-weight: 600;
+  }
+  .btn {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: #238636; border-color: #2ea043; color: #fff; }
+  .btn.primary:hover { background: #2ea043; color: #fff; }
+  .controls { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .chip {
+    background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+  }
+  .chip.active { background: rgba(88, 166, 255, 0.15); color: var(--accent); border-color: var(--accent); }
+  .chip.high.active { background: rgba(248, 81, 73, 0.15); color: var(--high); border-color: var(--high); }
+  input.search {
+    margin-left: auto; background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 12px; min-width: 200px;
+  }
+  input.search:focus { outline: none; border-color: var(--accent); }
+  main { display: grid; grid-template-columns: minmax(340px, 44%) 1fr; gap: 16px; padding: 16px 18px 40px; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .panel-header {
+    padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 600;
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .graph-wrap { padding: 8px; overflow: auto; min-height: 360px; max-height: 76vh; }
+  svg.graph { width: 100%; height: auto; display: block; }
+  .node { cursor: pointer; transition: opacity 0.15s; }
+  .node rect { rx: 6; ry: 6; stroke-width: 1.5; }
+  .node text { font-family: var(--mono); font-size: 11px; fill: var(--text); pointer-events: none; }
+  .edge { fill: none; stroke: #444c56; stroke-width: 1.4; opacity: 0.65; transition: opacity 0.15s, stroke 0.15s; }
+  .edge.hi { stroke: var(--accent); stroke-width: 2.2; opacity: 1; }
+  .dim { opacity: 0.22; }
+  .cards { display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card-head {
+    padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer;
+  }
+  .card-head:hover { background: var(--panel-2); }
+  .layer { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); }
+  .path { font-family: var(--mono); font-size: 13px; font-weight: 600; word-break: break-all; }
+  .risk-pill { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; font-family: var(--mono); }
+  .risk-HIGH { background: rgba(248, 81, 73, 0.18); color: var(--high); border: 1px solid rgba(248, 81, 73, 0.45); }
+  .risk-MED { background: rgba(210, 153, 34, 0.18); color: var(--med); border: 1px solid rgba(210, 153, 34, 0.45); }
+  .risk-LOW { background: rgba(139, 148, 158, 0.15); color: var(--low); border: 1px solid var(--border); }
+  .card-meta { margin-left: auto; font-family: var(--mono); font-size: 12px; display: flex; gap: 10px; align-items: center; }
+  .sym-list { padding: 0 14px 10px; display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .hunk-id { color: var(--accent); font-weight: 700; margin-right: 4px; }
+  .diff-body { border-top: 1px solid var(--border); background: #0a0e14; overflow-x: auto; font-family: var(--mono); font-size: 12px; line-height: 1.45; display: none; }
+  .card.open .diff-body { display: block; }
+  .diff-hunk-hdr { background: rgba(88, 166, 255, 0.12); color: var(--accent); padding: 3px 10px; border-bottom: 1px solid #21262d; }
+  .diff-line { display: flex; white-space: pre; padding: 0 10px; }
+  .diff-line.added { background: var(--add-bg); color: #aff5b4; }
+  .diff-line.removed { background: var(--del-bg); color: #ffdcd7; }
+  .diff-ln { width: 42px; flex-shrink: 0; color: #6e7681; user-select: none; text-align: right; padding-right: 8px; }
+  .noise-drawer { margin-top: 8px; }
+  .noise-body { padding: 10px 14px; font-family: var(--mono); font-size: 12px; color: var(--muted); display: none; }
+  .noise-drawer.open .noise-body { display: block; }
+  .empty { text-align: center; padding: 64px 20px; color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top-row">
+    <div class="brand">
+      <span>diffmap</span>
+      <span class="pill" id="range-label"></span>
+    </div>
+    <div class="stats" id="stats-bar"></div>
+    <button class="btn primary" id="copy-ai">Copy Compact Map (for AI)</button>
+  </div>
+  <div class="controls" id="filter-bar"></div>
+</header>
+
+<div id="empty-state" class="empty" style="display:none;">No changes found.</div>
+
+<main id="app-main">
+  <section class="panel">
+    <div class="panel-header">
+      <span>Blast-Radius Graph</span>
+      <span id="graph-hint" style="font-weight:400; text-transform:none;">Click a node to highlight</span>
+    </div>
+    <div class="graph-wrap" id="graph-wrap"></div>
+  </section>
+
+  <section>
+    <div class="cards" id="cards"></div>
+    <div class="panel noise-drawer" id="noise-drawer" style="display:none;">
+      <div class="panel-header" style="cursor:pointer;" id="noise-toggle">
+        <span id="noise-title">Collapsed Noise Files</span>
+        <span>Show / Hide</span>
+      </div>
+      <div class="noise-body" id="noise-body"></div>
+    </div>
+  </section>
+</main>
+
+<script id="diffmap-data" type="application/json">/*__DIFFMAP_DATA__*/</script>
+<script>
+(function () {
+  const payload = JSON.parse(document.getElementById('diffmap-data').textContent);
+  const analysis = payload.analysis;
+  const compactText = payload.compact_text || '';
+
+  document.getElementById('range-label').textContent = analysis.label;
+
+  const highRisks = (analysis.risks || []).filter(r => r.severity === 'HIGH').length;
+  const medRisks = (analysis.risks || []).filter(r => r.severity === 'MED').length;
+  const stats = document.getElementById('stats-bar');
+  const addSpan = (cls, text) => {
+    const s = document.createElement('span');
+    if (cls) s.className = cls;
+    s.textContent = text;
+    stats.appendChild(s);
+  };
+  addSpan('', `${analysis.files.length} files`);
+  addSpan('add', `+${analysis.total_additions}`);
+  addSpan('del', `-${analysis.total_deletions}`);
+  if (highRisks > 0) addSpan('risk-pill risk-HIGH', `${highRisks} HIGH`);
+  if (medRisks > 0) addSpan('risk-pill risk-MED', `${medRisks} MED`);
+  addSpan('saved-badge', `~${analysis.raw_diff_tokens} -> ~${analysis.compact_tokens} tok (${Math.round(analysis.saved_pct)}% saved)`);
+
+  document.getElementById('copy-ai').addEventListener('click', function () {
+    const btn = this;
+    navigator.clipboard.writeText(compactText).then(() => {
+      const prev = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = prev; }, 1600);
+    }).catch(() => {
+      btn.textContent = 'Copy failed';
+    });
+  });
+
+  if (!analysis.files.length) {
+    document.getElementById('app-main').style.display = 'none';
+    document.getElementById('empty-state').style.display = 'block';
+    return;
+  }
+
+  const activeFiles = analysis.files.filter(f => !f.is_noise);
+  const noiseFiles = analysis.files.filter(f => f.is_noise);
+
+  let activeFilter = 'ALL';
+  let searchTerm = '';
+  let selectedPath = null;
+
+  const layers = Array.from(new Set(activeFiles.map(f => f.layer))).sort();
+  const filterBar = document.getElementById('filter-bar');
+
+  const addChip = (label, key, extraCls) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (extraCls ? ' ' + extraCls : '') + (key === activeFilter ? ' active' : '');
+    b.textContent = label;
+    b.dataset.key = key;
+    b.addEventListener('click', () => {
+      activeFilter = key;
+      document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.key === key));
+      renderCards();
+    });
+    filterBar.appendChild(b);
+  };
+
+  addChip(`All (${activeFiles.length})`, 'ALL', '');
+  if (highRisks > 0) addChip(`High Risk (${highRisks})`, 'HIGH', 'high');
+  layers.forEach(l => addChip(l, 'LAYER:' + l, ''));
+
+  const searchInput = document.createElement('input');
+  searchInput.type = 'search';
+  searchInput.className = 'search';
+  searchInput.placeholder = 'Filter files or symbols...';
+  searchInput.addEventListener('input', e => {
+    searchTerm = e.target.value.trim().toLowerCase();
+    renderCards();
+  });
+  filterBar.appendChild(searchInput);
+
+  function riskColor(file) {
+    if ((file.risks || []).some(r => r.severity === 'HIGH')) return '#f85149';
+    if ((file.risks || []).some(r => r.severity === 'MED')) return '#d29922';
+    return '#58a6ff';
+  }
+
+  function shortName(p) {
+    const parts = p.split('/');
+    return parts.length > 2 ? '…/' + parts.slice(-2).join('/') : p;
+  }
+
+  function renderGraph() {
+    const wrap = document.getElementById('graph-wrap');
+    wrap.innerHTML = '';
+    const ns = 'http://www.w3.org/2000/svg';
+    const callersMap = new Map();
+    activeFiles.forEach(f => {
+      (f.callers || []).slice(0, 6).forEach(c => {
+        if (!callersMap.has(c.caller_file)) callersMap.set(c.caller_file, []);
+        callersMap.get(c.caller_file).push(f.path);
+      });
+    });
+    const callerNodes = Array.from(callersMap.keys()).slice(0, 24);
+    const leftCount = activeFiles.length;
+    const rightCount = callerNodes.length;
+    const rowH = 38;
+    const h = Math.max(240, Math.max(leftCount, rightCount) * rowH + 40);
+    const w = 560;
+    const leftX = 16;
+    const rightX = 336;
+    const boxW = 208;
+    const boxH = 26;
+
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'graph');
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    const leftPos = new Map();
+    activeFiles.forEach((f, i) => {
+      leftPos.set(f.path, { x: leftX, y: 20 + i * rowH });
+    });
+    const rightPos = new Map();
+    callerNodes.forEach((p, i) => {
+      rightPos.set(p, { x: rightX, y: 20 + i * rowH });
+    });
+
+    const edgeEls = [];
+    activeFiles.forEach(f => {
+      const lp = leftPos.get(f.path);
+      (f.callers || []).slice(0, 6).forEach(c => {
+        const rp = rightPos.get(c.caller_file);
+        if (!lp || !rp) return;
+        const x1 = lp.x + boxW;
+        const y1 = lp.y + boxH / 2;
+        const x2 = rp.x;
+        const y2 = rp.y + boxH / 2;
+        const cx = (x1 + x2) / 2;
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('class', 'edge');
+        path.setAttribute('d', `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`);
+        path.dataset.src = f.path;
+        path.dataset.dst = c.caller_file;
+        svg.appendChild(path);
+        edgeEls.push(path);
+      });
+    });
+
+    const nodeEls = [];
+    const applySelection = (path) => {
+      selectedPath = selectedPath === path ? null : path;
+      const connected = new Set();
+      if (selectedPath) {
+        connected.add(selectedPath);
+        edgeEls.forEach(el => {
+          const hit = el.dataset.src === selectedPath || el.dataset.dst === selectedPath;
+          el.classList.toggle('hi', hit);
+          el.classList.toggle('dim', !hit);
+          if (hit) { connected.add(el.dataset.src); connected.add(el.dataset.dst); }
+        });
+        nodeEls.forEach(n => n.classList.toggle('dim', !connected.has(n.dataset.path)));
+      } else {
+        edgeEls.forEach(el => el.classList.remove('hi', 'dim'));
+        nodeEls.forEach(n => n.classList.remove('dim'));
+      }
+      renderCards();
+    };
+
+    activeFiles.forEach(f => {
+      const pos = leftPos.get(f.path);
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('class', 'node');
+      g.dataset.path = f.path;
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', pos.x);
+      rect.setAttribute('y', pos.y);
+      rect.setAttribute('width', boxW);
+      rect.setAttribute('height', boxH);
+      rect.setAttribute('fill', '#1f242c');
+      rect.setAttribute('stroke', riskColor(f));
+      const text = document.createElementNS(ns, 'text');
+      text.setAttribute('x', pos.x + 8);
+      text.setAttribute('y', pos.y + 17);
+      text.textContent = shortName(f.path);
+      g.appendChild(rect);
+      g.appendChild(text);
+      g.addEventListener('click', () => applySelection(f.path));
+      svg.appendChild(g);
+      nodeEls.push(g);
+    });
+
+    callerNodes.forEach(p => {
+      const pos = rightPos.get(p);
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('class', 'node');
+      g.dataset.path = p;
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', pos.x);
+      rect.setAttribute('y', pos.y);
+      rect.setAttribute('width', boxW);
+      rect.setAttribute('height', boxH);
+      rect.setAttribute('fill', '#161b22');
+      rect.setAttribute('stroke', '#30363d');
+      const text = document.createElementNS(ns, 'text');
+      text.setAttribute('x', pos.x + 8);
+      text.setAttribute('y', pos.y + 17);
+      text.setAttribute('fill', '#8b949e');
+      text.textContent = shortName(p);
+      g.appendChild(rect);
+      g.appendChild(text);
+      g.addEventListener('click', () => applySelection(p));
+      svg.appendChild(g);
+      nodeEls.push(g);
+    });
+
+    wrap.appendChild(svg);
+  }
+
+  function matchesFilter(file) {
+    if (activeFilter === 'HIGH' && !(file.risks || []).some(r => r.severity === 'HIGH')) return false;
+    if (activeFilter.startsWith('LAYER:') && file.layer !== activeFilter.slice(6)) return false;
+    if (searchTerm) {
+      const hitPath = file.path.toLowerCase().includes(searchTerm);
+      const hitSym = (file.symbols || []).some(s => s.name.toLowerCase().includes(searchTerm));
+      if (!hitPath && !hitSym) return false;
+    }
+    return true;
+  }
+
+  function renderCards() {
+    const container = document.getElementById('cards');
+    container.innerHTML = '';
+    activeFiles.filter(matchesFilter).forEach(file => {
+      const card = document.createElement('div');
+      card.className = 'card' + (selectedPath === file.path ? ' selected' : '');
+
+      const head = document.createElement('div');
+      head.className = 'card-head';
+      head.addEventListener('click', () => card.classList.toggle('open'));
+
+      const layer = document.createElement('span');
+      layer.className = 'layer';
+      layer.textContent = file.layer;
+      head.appendChild(layer);
+
+      const pathEl = document.createElement('span');
+      pathEl.className = 'path';
+      pathEl.textContent = file.path;
+      head.appendChild(pathEl);
+
+      (file.risks || []).forEach(r => {
+        const rp = document.createElement('span');
+        rp.className = 'risk-pill risk-' + r.severity;
+        rp.textContent = r.kind;
+        rp.title = r.detail;
+        head.appendChild(rp);
+      });
+
+      const meta = document.createElement('span');
+      meta.className = 'card-meta';
+      if ((file.callers || []).length > 0) {
+        const b = document.createElement('span');
+        b.style.color = '#8b949e';
+        b.textContent = `${file.callers.length} callers`;
+        meta.appendChild(b);
+      }
+      const a = document.createElement('span'); a.className = 'add'; a.textContent = `+${file.additions}`; meta.appendChild(a);
+      const d = document.createElement('span'); d.className = 'del'; d.textContent = `-${file.deletions}`; meta.appendChild(d);
+      head.appendChild(meta);
+      card.appendChild(head);
+
+      if ((file.hunks || []).length > 0) {
+        const symList = document.createElement('div');
+        symList.className = 'sym-list';
+        file.hunks.forEach(h => {
+          const row = document.createElement('div');
+          const idEl = document.createElement('span');
+          idEl.className = 'hunk-id';
+          idEl.textContent = h.id || 'H?';
+          row.appendChild(idEl);
+          const desc = (h.symbols || []).length > 0
+            ? h.symbols.map(s => `${s.kind} ${s.name} [${s.change}]`).join(', ')
+            : h.header;
+          row.appendChild(document.createTextNode(desc));
+          symList.appendChild(row);
+        });
+        card.appendChild(symList);
+      }
+
+      const diffBody = document.createElement('div');
+      diffBody.className = 'diff-body';
+      (file.hunks || []).forEach(h => {
+        const hdr = document.createElement('div');
+        hdr.className = 'diff-hunk-hdr';
+        hdr.textContent = `${h.id}  ${h.header}`;
+        diffBody.appendChild(hdr);
+        (h.lines || []).forEach(line => {
+          const row = document.createElement('div');
+          row.className = 'diff-line ' + line.kind;
+          const ln = document.createElement('span');
+          ln.className = 'diff-ln';
+          ln.textContent = line.new_line != null ? String(line.new_line) : (line.old_line != null ? String(line.old_line) : '');
+          const prefix = line.kind === 'added' ? '+' : (line.kind === 'removed' ? '-' : ' ');
+          const code = document.createElement('span');
+          code.textContent = prefix + line.content;
+          row.appendChild(ln);
+          row.appendChild(code);
+          diffBody.appendChild(row);
+        });
+      });
+      card.appendChild(diffBody);
+      container.appendChild(card);
+    });
+  }
+
+  if (noiseFiles.length > 0) {
+    const drawer = document.getElementById('noise-drawer');
+    drawer.style.display = 'block';
+    document.getElementById('noise-title').textContent = `Collapsed Noise Files (${noiseFiles.length})`;
+    document.getElementById('noise-toggle').addEventListener('click', () => drawer.classList.toggle('open'));
+    const body = document.getElementById('noise-body');
+    noiseFiles.forEach(f => {
+      const row = document.createElement('div');
+      row.textContent = `${f.path} (+${f.additions} -${f.deletions})`;
+      body.appendChild(row);
+    });
+  }
+
+  renderGraph();
+  renderCards();
+})();
+</script>
+</body>
+</html>
